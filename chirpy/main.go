@@ -20,8 +20,8 @@ func main() {
 
 	mux.Handle("/app/", apiCfg.middlewareMetricsInc(http.StripPrefix("/app", http.FileServer(http.Dir(dir)))))
 	mux.HandleFunc("GET /api/healthz", handlerReadiness)
-	mux.HandleFunc("GET /api/metrics", apiCfg.handlerReadinessCount)
-	mux.HandleFunc("POST /api/reset", apiCfg.handlerReadinessReset)
+	mux.HandleFunc("GET /admin/metrics", apiCfg.handlerReadinessCount)
+	mux.HandleFunc("POST /admin/reset", apiCfg.handlerReadinessReset)
 
 	srv := http.Server{
 		Addr:    ":" + port,
@@ -42,7 +42,14 @@ func (cfg *apiConfig) handlerReadinessCount(w http.ResponseWriter, r *http.Reque
 	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 	w.WriteHeader(200)
 	x := cfg.fileserverHits.Load()
-	result := fmt.Sprintf("Hits: %v", x)
+	result := fmt.Sprintf(`
+<html>
+  <body>
+    <h1>Welcome, Chirpy Admin</h1>
+    <p>Chirpy has been visited %d times!</p>
+  </body>
+</html>
+`, x)
 	w.Write([]byte(result))
 }
 
