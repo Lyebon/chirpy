@@ -31,3 +31,20 @@ func (q *Queries) CreateUser(ctx context.Context, email string) (User, error) {
 	)
 	return i, err
 }
+
+const deleteUsers = `-- name: DeleteUsers :one
+DELETE FROM users
+RETURNING id, create_at, update_at, email
+`
+
+func (q *Queries) DeleteUsers(ctx context.Context) (User, error) {
+	row := q.db.QueryRowContext(ctx, deleteUsers)
+	var i User
+	err := row.Scan(
+		&i.ID,
+		&i.CreateAt,
+		&i.UpdateAt,
+		&i.Email,
+	)
+	return i, err
+}

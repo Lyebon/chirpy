@@ -36,6 +36,11 @@ func (cfg *apiConfig) middlewareMetricsInc(next http.Handler) http.Handler {
 }
 
 func (cfg *apiConfig) handlerReadinessReset(w http.ResponseWriter, r *http.Request) {
+	if cfg.dev != "dev" {
+		respondWithError(w, 403, "Forbidden", nil)
+		return
+	}
+	cfg.db.DeleteUsers(r.Context())
 	cfg.fileserverHits.Store(0)
 	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 	w.WriteHeader(200)
