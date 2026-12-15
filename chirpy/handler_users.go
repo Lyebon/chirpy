@@ -26,17 +26,20 @@ func (apiCfg *apiConfig) handlerCreateUsers(w http.ResponseWriter, r *http.Reque
 		UpdatedAt time.Time `json:"updated_at"`
 		Email     string    `json:"email"`
 	}
-	user := User{}
+
 	userCreate, err := apiCfg.db.CreateUser(r.Context(), userPar.Email)
 	if err != nil {
 		respondWithError(w, http.StatusInternalServerError, "Couldn't Create the user", err)
 		return
 	}
+
 	usr, err := json.Marshal(userCreate)
 	if err != nil {
 		respondWithError(w, http.StatusInternalServerError, "Couldn't Create the user", err)
 		return
 	}
+
+	user := User{}
 	err = json.Unmarshal(usr, &user)
 	if err != nil {
 		respondWithError(w, http.StatusInternalServerError, "Couldn't Create the user", err)
