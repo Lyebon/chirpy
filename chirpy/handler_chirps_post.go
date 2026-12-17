@@ -18,14 +18,14 @@ type ReturnVals struct {
 	UserID    uuid.UUID `json:"user_id"`
 }
 
-type parameters struct {
+type chirpsParameters struct {
 	Body   string    `json:"body"`
 	UserID uuid.UUID `json:"user_id"`
 }
 
 func (apiCfg *apiConfig) handlerCreateChiprs(w http.ResponseWriter, r *http.Request) {
 
-	params := parameters{}
+	params := chirpsParameters{}
 
 	decoder := json.NewDecoder(r.Body)
 	err := decoder.Decode(&params)

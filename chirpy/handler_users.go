@@ -4,11 +4,15 @@ import (
 	"encoding/json"
 	"net/http"
 	"time"
-	"uuid"
+
+	"github.com/Lyebon/chirpy/internal/auth"
+	"github.com/Lyebon/chirpy/internal/database"
+	"github.com/google/uuid"
 )
 
 type userParameter struct {
-	Email string `json:"email"`
+	Email    string `json:"email"`
+	Password string `json:"password"`
 }
 
 type User struct {
@@ -27,7 +31,17 @@ func (apiCfg *apiConfig) handlerCreateUsers(w http.ResponseWriter, r *http.Reque
 		return
 	}
 
-	userCreate, err := apiCfg.db.CreateUser(r.Context(), userPar.Email)
+	userPar.Password, err = auth.HashPassword(userPar.Password)
+	if err != nil {
+		respondWithError(w, http.StatusNonAuthoritativeInfo, "Couldn't encripth the password", err)
+		return
+	}
+
+	userC := database.CreateUserParams{
+		Email:          userPar.Email,
+		HashedPassword: userPar.Password,
+	}
+	userCreate, err := apiCfg.db.CreateUser(r.Context(), userC)
 	if err != nil {
 		respondWithError(w, http.StatusInternalServerError, "Couldn't Create the user", err)
 		return
