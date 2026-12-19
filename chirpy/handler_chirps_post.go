@@ -6,6 +6,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/Lyebon/chirpy/internal/auth"
 	"github.com/Lyebon/chirpy/internal/database"
 	"github.com/google/uuid"
 )
@@ -16,6 +17,7 @@ type ReturnVals struct {
 	UpdatedAt time.Time `json:"updated_at"`
 	Body      string    `json:"body"`
 	UserID    uuid.UUID `json:"user_id"`
+	Token     string    `json:"token"`
 }
 
 type chirpsParameters struct {
@@ -34,6 +36,19 @@ func (apiCfg *apiConfig) handlerCreateChiprs(w http.ResponseWriter, r *http.Requ
 		return
 	}
 
+	token := r.Header
+	tkn, err := auth.GetBearerToken(token)
+	if err != nil {
+		respondWithError(w, http.StatusUnauthorized, "Couldn't Bearer the Token", err)
+		return
+	}
+
+	val, err := auth.ValidateJWT(tkn, apiCfg.secret)
+	if err != nil {
+		respondWithError(w, http.StatusUnauthorized, "You are not authorized for post a chirp", err)
+		return
+	}
+
 	const maxChirpLength = 140
 	if len(params.Body) > maxChirpLength {
 		respondWithError(w, http.StatusBadRequest, "Chirp is too long", nil)
@@ -43,7 +58,7 @@ func (apiCfg *apiConfig) handlerCreateChiprs(w http.ResponseWriter, r *http.Requ
 	params.Body = profanityFilter(params.Body)
 	args := database.CreateChirpsParams{
 		Body:   params.Body,
-		UserID: params.UserID,
+		UserID: val,
 	}
 
 	chirp, err := apiCfg.db.CreateChirps(r.Context(), args)
@@ -58,6 +73,7 @@ func (apiCfg *apiConfig) handlerCreateChiprs(w http.ResponseWriter, r *http.Requ
 		UpdatedAt: chirp.UpdateAt,
 		Body:      chirp.Body,
 		UserID:    chirp.UserID,
+		Token:     tkn,
 	})
 }
 
