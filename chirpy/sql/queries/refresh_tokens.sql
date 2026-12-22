@@ -9,3 +9,11 @@ VALUES (
     $4
 )
 RETURNING *;
+
+-- name: TokenRefreshGet :one
+SELECT * FROM refresh_tokens
+WHERE token = $1;
+
+-- name: TokenRevokeUpdate :exec
+UPDATE refresh_tokens SET updated_at = $1, revoke_at = $2
+WHERE token = $3;

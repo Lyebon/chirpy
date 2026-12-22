@@ -7,6 +7,8 @@ package database
 
 import (
 	"context"
+
+	"github.com/google/uuid"
 )
 
 const createUser = `-- name: CreateUser :one
@@ -18,7 +20,7 @@ VALUES(
     $1,
     $2
 )
-RETURNING id, create_at, update_at, email, hashed_password
+RETURNING id, create_at, update_at, email, hashed_password, is_chirpy_red
 `
 
 type CreateUserParams struct {
@@ -35,17 +37,18 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, e
 		&i.UpdateAt,
 		&i.Email,
 		&i.HashedPassword,
+		&i.IsChirpyRed,
 	)
 	return i, err
 }
 
-const getUser = `-- name: GetUser :one
-SELECT id, create_at, update_at, email, hashed_password FROM users
+const userEmailGet = `-- name: UserEmailGet :one
+SELECT id, create_at, update_at, email, hashed_password, is_chirpy_red FROM users
 WHERE email = $1
 `
 
-func (q *Queries) GetUser(ctx context.Context, email string) (User, error) {
-	row := q.db.QueryRowContext(ctx, getUser, email)
+func (q *Queries) UserEmailGet(ctx context.Context, email string) (User, error) {
+	row := q.db.QueryRowContext(ctx, userEmailGet, email)
 	var i User
 	err := row.Scan(
 		&i.ID,
@@ -53,6 +56,62 @@ func (q *Queries) GetUser(ctx context.Context, email string) (User, error) {
 		&i.UpdateAt,
 		&i.Email,
 		&i.HashedPassword,
+		&i.IsChirpyRed,
+	)
+	return i, err
+}
+
+const userIDGet = `-- name: UserIDGet :one
+SELECT id, create_at, update_at, email, hashed_password, is_chirpy_red FROM users
+WHERE id = $1
+`
+
+func (q *Queries) UserIDGet(ctx context.Context, id uuid.UUID) (User, error) {
+	row := q.db.QueryRowContext(ctx, userIDGet, id)
+	var i User
+	err := row.Scan(
+		&i.ID,
+		&i.CreateAt,
+		&i.UpdateAt,
+		&i.Email,
+		&i.HashedPassword,
+		&i.IsChirpyRed,
+	)
+	return i, err
+}
+
+const userUpChirpRed = `-- name: UserUpChirpRed :exec
+UPDATE users SET update_at = NOW(), is_chirpy_red = TRUE
+WHERE id = $1
+`
+
+func (q *Queries) UserUpChirpRed(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.ExecContext(ctx, userUpChirpRed, id)
+	return err
+}
+
+const userUpdate = `-- name: UserUpdate :one
+UPDATE users SET update_at = NOW(), email = $1, hashed_password = $2
+WHERE id = $3
+RETURNING id, create_at, update_at, email, hashed_password, is_chirpy_red
+`
+
+type UserUpdateParams struct {
+	Email          string
+	HashedPassword string
+	ID             uuid.UUID
+}
+
+func (q *Queries) UserUpdate(ctx context.Context, arg UserUpdateParams) (User, error) {
+	row := q.db.QueryRowContext(ctx, userUpdate, arg.Email, arg.HashedPassword, arg.ID)
+	var i User
+	err := row.Scan(
+		&i.ID,
+		&i.CreateAt,
+		&i.UpdateAt,
+		&i.Email,
+		&i.HashedPassword,
+		&i.IsChirpyRed,
 	)
 	return i, err
 }

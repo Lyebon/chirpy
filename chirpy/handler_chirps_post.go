@@ -13,8 +13,8 @@ import (
 
 type ReturnVals struct {
 	ID        uuid.UUID `json:"id"`
-	CreatedAt time.Time `json:"created_at"`
-	UpdatedAt time.Time `json:"updated_at"`
+	CreatedAt time.Time `json:"create_at"`
+	UpdatedAt time.Time `json:"update_at"`
 	Body      string    `json:"body"`
 	UserID    uuid.UUID `json:"user_id"`
 	Token     string    `json:"token"`

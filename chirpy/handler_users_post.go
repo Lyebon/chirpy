@@ -20,6 +20,7 @@ type User struct {
 	CreatedAt    time.Time `json:"created_at"`
 	UpdatedAt    time.Time `json:"updated_at"`
 	Email        string    `json:"email"`
+	IsChirpyRed  bool      `json:"is_chirpy_red"`
 	Token        string    `json:"token"`
 	RefreshToken string    `json:"refresh_token"`
 }
@@ -49,17 +50,11 @@ func (apiCfg *apiConfig) handlerCreateUsers(w http.ResponseWriter, r *http.Reque
 		return
 	}
 
-	usr, err := json.Marshal(userCreate)
-	if err != nil {
-		respondWithError(w, http.StatusInternalServerError, "Couldn't Create the user", err)
-		return
-	}
-
-	user := User{}
-	err = json.Unmarshal(usr, &user)
-	if err != nil {
-		respondWithError(w, http.StatusInternalServerError, "Couldn't Create the user", err)
-		return
-	}
-	respondWithJSON(w, 201, user)
+	respondWithJSON(w, 201, User{
+		ID:          userCreate.ID,
+		CreatedAt:   userCreate.CreateAt,
+		UpdatedAt:   userCreate.UpdateAt,
+		Email:       userCreate.Email,
+		IsChirpyRed: userCreate.IsChirpyRed,
+	})
 }

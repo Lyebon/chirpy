@@ -79,3 +79,15 @@ func GetBearerToken(headers http.Header) (string, error) {
 	}
 	return strings.TrimSpace(val), nil
 }
+
+func GetApiToken(headers http.Header) (string, error) {
+	auth := headers.Get("Authorization")
+	val := strings.TrimPrefix(auth, "ApiKey")
+	if strings.HasPrefix(auth, "ApiKey") == false {
+		return "", errors.New("Unauthorized")
+	}
+	if val == "" {
+		return "", errors.New("Unauthorized")
+	}
+	return strings.TrimSpace(val), nil
+}

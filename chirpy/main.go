@@ -17,6 +17,7 @@ type apiConfig struct {
 	db             *database.Queries
 	platform       string
 	secret         string
+	polkaApi       string
 }
 
 func main() {
@@ -29,7 +30,7 @@ func main() {
 		log.Fatal("DB_URL must be set")
 	}
 
-	platform := os.Getenv("PLATAFORM")
+	platform := os.Getenv("PLATFORM")
 	if platform == "" {
 		log.Fatal("PLATFORM must be set")
 	}
@@ -37,6 +38,11 @@ func main() {
 	secret := os.Getenv("SECRET")
 	if secret == "" {
 		log.Fatal("SECRET must be set")
+	}
+
+	polkaApi := os.Getenv("POLKAPI")
+	if polkaApi == "" {
+		log.Fatal("POLKAPI must be set")
 	}
 
 	dbConn, err := sql.Open("postgres", dbURL)
@@ -50,17 +56,25 @@ func main() {
 		db:             dbQueries,
 		platform:       platform,
 		secret:         secret,
+		polkaApi:       polkaApi,
 	}
 
 	mux := http.NewServeMux()
 	mux.Handle("/app/", apiCfg.middlewareMetricsInc(http.StripPrefix("/app", http.FileServer(http.Dir(dir)))))
 
 	mux.HandleFunc("GET /api/healthz", handlerReadiness)
-	mux.HandleFunc("GET /api/chirps", apiCfg.handlerGetChirps)
-	mux.HandleFunc("GET /api/chirps/{chirpID}", apiCfg.handlerGetChipr)
+	mux.HandleFunc("GET /api/chirps", apiCfg.HandlerGetChirpsAuthor)
+
 	mux.HandleFunc("POST /api/users", apiCfg.handlerCreateUsers)
 	mux.HandleFunc("POST /api/login", apiCfg.handlerLogin)
 	mux.HandleFunc("POST /api/chirps", apiCfg.handlerCreateChiprs)
+	mux.HandleFunc("POST /api/refresh", apiCfg.handleRefresh)
+	mux.HandleFunc("POST /api/revoke", apiCfg.handleRevoke)
+	mux.HandleFunc("POST /api/polka/webhooks", apiCfg.handlerUpgradeUser)
+
+	mux.HandleFunc("PUT /api/users", apiCfg.handlerUpdateUsers)
+
+	mux.HandleFunc("DELETE /api/chirps/{chirpID}", apiCfg.handleDeleteChirps)
 
 	mux.HandleFunc("GET /admin/metrics", apiCfg.handlerReadinessCount)
 	mux.HandleFunc("POST /admin/reset", apiCfg.handlerReadinessReset)

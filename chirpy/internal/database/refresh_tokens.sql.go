@@ -13,6 +13,25 @@ import (
 	"github.com/google/uuid"
 )
 
+const tokenRefreshGet = `-- name: TokenRefreshGet :one
+SELECT token, created_at, updated_at, user_id, expires_at, revoke_at FROM refresh_tokens
+WHERE token = $1
+`
+
+func (q *Queries) TokenRefreshGet(ctx context.Context, token string) (RefreshToken, error) {
+	row := q.db.QueryRowContext(ctx, tokenRefreshGet, token)
+	var i RefreshToken
+	err := row.Scan(
+		&i.Token,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.UserID,
+		&i.ExpiresAt,
+		&i.RevokeAt,
+	)
+	return i, err
+}
+
 const tokenRefresher = `-- name: TokenRefresher :one
 INSERT INTO refresh_tokens (token, created_at, updated_at, user_id, expires_at, revoke_at)
 VALUES (
@@ -50,4 +69,20 @@ func (q *Queries) TokenRefresher(ctx context.Context, arg TokenRefresherParams) 
 		&i.RevokeAt,
 	)
 	return i, err
+}
+
+const tokenRevokeUpdate = `-- name: TokenRevokeUpdate :exec
+UPDATE refresh_tokens SET updated_at = $1, revoke_at = $2
+WHERE token = $3
+`
+
+type TokenRevokeUpdateParams struct {
+	UpdatedAt time.Time
+	RevokeAt  sql.NullTime
+	Token     string
+}
+
+func (q *Queries) TokenRevokeUpdate(ctx context.Context, arg TokenRevokeUpdateParams) error {
+	_, err := q.db.ExecContext(ctx, tokenRevokeUpdate, arg.UpdatedAt, arg.RevokeAt, arg.Token)
+	return err
 }

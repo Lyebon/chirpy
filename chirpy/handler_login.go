@@ -14,7 +14,7 @@ func (apiCfg *apiConfig) handlerLogin(w http.ResponseWriter, r *http.Request) {
 	decode := json.NewDecoder(r.Body)
 	decode.Decode(&par)
 
-	usr, err := apiCfg.db.GetUser(r.Context(), par.Email)
+	usr, err := apiCfg.db.UserEmailGet(r.Context(), par.Email)
 	if err != nil {
 		respondWithError(w, http.StatusUnauthorized, "Incorrect email or password", err)
 		return
@@ -53,6 +53,7 @@ func (apiCfg *apiConfig) handlerLogin(w http.ResponseWriter, r *http.Request) {
 			CreatedAt:    usr.CreateAt,
 			UpdatedAt:    usr.UpdateAt,
 			Email:        usr.Email,
+			IsChirpyRed:  usr.IsChirpyRed,
 			Token:        newTkn,
 			RefreshToken: tknDb.Token,
 		})
